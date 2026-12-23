@@ -1,0 +1,30 @@
+# DIBANGKITKAN dari deploy/deploy.yaml oleh bidics-deploykit - jangan ubah manual (ubah deploy.yaml lalu jalankan `deploykit render`).
+# Environment: stg
+apiVersion: kustomize.config.k8s.io/v1alpha1
+kind: Component
+images:
+- name: sample-deploy/app
+  newTag: REPLACE-WITH-RELEASE-TAG
+patches:
+- target:
+    kind: ConfigMap
+    name: sample-deploy-config
+  patch: |
+    - op: add
+      path: /data/APP_ENV
+      value: stg
+- target:
+    kind: Ingress
+  patch: |
+    - op: replace
+      path: /spec/rules/0/host
+      value: sample.stg.bidics.local
+    - op: replace
+      path: /spec/tls/0/hosts/0
+      value: sample.stg.bidics.local
+- target:
+    kind: Route
+  patch: |
+    - op: replace
+      path: /spec/host
+      value: sample.stg.bidics.local

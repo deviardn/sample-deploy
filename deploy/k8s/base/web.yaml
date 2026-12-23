@@ -1,0 +1,105 @@
+# DIBANGKITKAN dari deploy/deploy.yaml oleh bidics-deploykit - jangan ubah manual (ubah deploy.yaml lalu jalankan `deploykit render`).
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: sample-deploy-web
+  namespace: sample-deploy
+  labels:
+    app.kubernetes.io/name: sample-deploy-web
+    app.kubernetes.io/part-of: sample-deploy
+    app.kubernetes.io/managed-by: bidics-deploykit
+    app.kubernetes.io/component: web
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: sample-deploy-web
+      app.kubernetes.io/part-of: sample-deploy
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: sample-deploy-web
+        app.kubernetes.io/part-of: sample-deploy
+        app.kubernetes.io/managed-by: bidics-deploykit
+        app.kubernetes.io/component: web
+    spec:
+      securityContext:
+        seccompProfile:
+          type: RuntimeDefault
+        runAsNonRoot: true
+      containers:
+      - name: web
+        image: sample-deploy/app
+        imagePullPolicy: IfNotPresent
+        ports:
+        - name: http
+          containerPort: 8000
+          protocol: TCP
+        env:
+        - name: TZ
+          value: Asia/Jakarta
+        - name: POSTGRES_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: sample-deploy-secrets
+              key: POSTGRES_PASSWORD
+        - name: DATABASE_URL
+          value: postgresql://sample:$(POSTGRES_PASSWORD)@sample-deploy-db:5432/sample
+        - name: APP_ENV
+          valueFrom:
+            configMapKeyRef:
+              name: sample-deploy-config
+              key: APP_ENV
+              optional: true
+        - name: APP_VERSION
+          valueFrom:
+            configMapKeyRef:
+              name: sample-deploy-config
+              key: APP_VERSION
+              optional: true
+        startupProbe:
+          httpGet:
+            path: /ready
+            port: http
+          periodSeconds: 5
+          timeoutSeconds: 5
+          failureThreshold: 12
+        readinessProbe:
+          httpGet:
+            path: /ready
+            port: http
+          periodSeconds: 10
+          timeoutSeconds: 5
+          failureThreshold: 3
+        livenessProbe:
+          httpGet:
+            path: /ready
+            port: http
+          periodSeconds: 10
+          timeoutSeconds: 5
+          failureThreshold: 3
+        resources:
+          requests:
+            cpu: 25m
+            memory: 64Mi
+          limits:
+            cpu: 250m
+            memory: 256Mi
+        securityContext:
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop:
+            - ALL
+          readOnlyRootFilesystem: true
+          runAsNonRoot: true
+        volumeMounts:
+        - name: tmp
+          mountPath: /tmp
+      automountServiceAccountToken: false
+      volumes:
+      - name: tmp
+        emptyDir:
+          sizeLimit: 64Mi
+      terminationGracePeriodSeconds: 30
+  strategy:
+    type: RollingUpdate

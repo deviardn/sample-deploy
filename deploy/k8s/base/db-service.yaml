@@ -1,0 +1,21 @@
+# DIBANGKITKAN dari deploy/deploy.yaml oleh bidics-deploykit - jangan ubah manual (ubah deploy.yaml lalu jalankan `deploykit render`).
+apiVersion: v1
+kind: Service
+metadata:
+  name: sample-deploy-db
+  namespace: sample-deploy
+  labels:
+    app.kubernetes.io/name: sample-deploy-db
+    app.kubernetes.io/part-of: sample-deploy
+    app.kubernetes.io/managed-by: bidics-deploykit
+    app.kubernetes.io/component: db
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: sample-deploy-db
+    app.kubernetes.io/part-of: sample-deploy
+  ports:
+  - name: pg
+    port: 5432
+    targetPort: pg
+    protocol: TCP

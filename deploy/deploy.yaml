@@ -1,0 +1,94 @@
+# SUMBER TUNGGAL deploy sample-deploy (ROOT pengaturan). Ubah di sini, lalu:
+#   python <bidics-dev-infra>/tools/deploykit/deploykit.py render
+#   python <bidics-dev-infra>/tools/deploykit/deploykit.py check
+# Standar: bidics-dev-infra/docs/STANDAR-DEPLOY.md. TIDAK BOLEH ada nilai rahasia di berkas ini (hanya nama).
+apiVersion: bidics.deploy/v1
+
+app:
+  name: sample-deploy
+  title: sample-deploy (aplikasi latihan deploy)
+  namespace: sample-deploy
+  compose_project: sample-deploy
+  secret_name: sample-deploy-secrets
+  vault_path: secret/sample-deploy
+
+images:
+  app:
+    repository: sample-deploy/app
+    compose_image: sample-deploy:dev
+    tag: dev
+    build:
+      context: .
+      dockerfile: Dockerfile
+
+environments:
+  local:
+    targets: [compose]
+    settings: {APP_ENV: local}
+  dev:
+    host: sample.dev.bidics.local
+    tags: {app: dev}
+    settings: {APP_ENV: dev}
+  stg:
+    host: sample.stg.bidics.local
+    tags: {app: REPLACE-WITH-RELEASE-TAG}
+    settings: {APP_ENV: stg}
+  prod:
+    host: sample.bidics.local
+    tags: {app: REPLACE-WITH-RELEASE-TAG}
+    replicas: {web: 2}
+    settings: {APP_ENV: prod}
+
+dependencies:
+  - {name: postgres, kind: postgres, description: "PostgreSQL 16 (disertakan; produksi disarankan DB terkelola, mis. AWS RDS: arahkan DATABASE_URL)"}
+
+settings:
+  APP_ENV:     {default: local, description: "nama lingkungan, ditampilkan di UI"}
+  APP_VERSION: {default: dev, description: "versi/tag rilis yang ditampilkan di UI (diisi pipeline dengan tag image)"}
+
+secrets:
+  POSTGRES_PASSWORD: {description: "kata sandi PostgreSQL (acak, tanpa karakter @ : / ? #)"}
+
+x-app-env: &app-env
+  TZ: Asia/Jakarta
+  DATABASE_URL: "postgresql://sample:${POSTGRES_PASSWORD}@{{host:db}}:5432/sample"
+  APP_ENV: ${APP_ENV}
+  APP_VERSION: ${APP_VERSION}
+
+components:
+  db:
+    kind: statefulset
+    image_external: postgres:16-alpine
+    ports: [{name: pg, port: 5432}]
+    env:
+      POSTGRES_USER: sample
+      POSTGRES_DB: sample
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      PGDATA: {compose: null, k8s: /var/lib/postgresql/data/pgdata}
+    volumes:
+      - {name: dbdata, mount: /var/lib/postgresql/data, size: 5Gi}
+    healthcheck: {shell: "pg_isready -U sample -d sample", interval: 5s, timeout: 3s, retries: 10}
+    security: {run_as_user: 70, fs_group: 70, read_only_root_fs: false}
+    k8s: {distro_skip: [openshift]}
+
+  web:
+    image: app
+    depends_on: {db: healthy, migrate: completed}
+    env: *app-env
+    ports: [{name: http, port: 8000, publish: "127.0.0.1:8090"}]
+    healthcheck: {http: {path: /ready, port: http}, client: python, interval: 10s, timeout: 5s, retries: 5, start_period: 15s}
+    volumes: [{name: tmp, mount: /tmp, type: temp, size: 64Mi}]
+    compose: {container_name: sample-deploy-web}
+    resources: {requests: {cpu: 25m, memory: 64Mi}, limits: {cpu: 250m, memory: 256Mi}}
+
+ingress:
+  tls: true
+  routes:
+    - {path: /, component: web, port: http}
+
+migration:
+  component: web
+  command: [python, -m, app.migrate]
+
+manual:
+  note: "Buka http://127.0.0.1:8090 setelah install. Data tersimpan di volume dbdata."

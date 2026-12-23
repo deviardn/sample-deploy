@@ -1,0 +1,83 @@
+# DIBANGKITKAN dari deploy/deploy.yaml oleh bidics-deploykit - jangan ubah manual (ubah deploy.yaml lalu jalankan `deploykit render`).
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: sample-deploy-migrate
+  namespace: sample-deploy
+  labels:
+    app.kubernetes.io/name: sample-deploy-web
+    app.kubernetes.io/part-of: sample-deploy
+    app.kubernetes.io/managed-by: bidics-deploykit
+    app.kubernetes.io/component: web
+  annotations:
+    argocd.argoproj.io/hook: PreSync
+    argocd.argoproj.io/hook-delete-policy: BeforeHookCreation
+spec:
+  backoffLimit: 2
+  ttlSecondsAfterFinished: 3600
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: sample-deploy-web-migrate
+        app.kubernetes.io/part-of: sample-deploy
+        app.kubernetes.io/managed-by: bidics-deploykit
+        app.kubernetes.io/component: web
+    spec:
+      securityContext:
+        seccompProfile:
+          type: RuntimeDefault
+        runAsNonRoot: true
+      containers:
+      - name: migrate
+        image: sample-deploy/app
+        imagePullPolicy: IfNotPresent
+        command:
+        - python
+        - -m
+        - app.migrate
+        env:
+        - name: TZ
+          value: Asia/Jakarta
+        - name: POSTGRES_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: sample-deploy-secrets
+              key: POSTGRES_PASSWORD
+        - name: DATABASE_URL
+          value: postgresql://sample:$(POSTGRES_PASSWORD)@sample-deploy-db:5432/sample
+        - name: APP_ENV
+          valueFrom:
+            configMapKeyRef:
+              name: sample-deploy-config
+              key: APP_ENV
+              optional: true
+        - name: APP_VERSION
+          valueFrom:
+            configMapKeyRef:
+              name: sample-deploy-config
+              key: APP_VERSION
+              optional: true
+        resources:
+          requests:
+            cpu: 25m
+            memory: 64Mi
+          limits:
+            cpu: 250m
+            memory: 256Mi
+        securityContext:
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop:
+            - ALL
+          readOnlyRootFilesystem: true
+          runAsNonRoot: true
+        volumeMounts:
+        - name: tmp
+          mountPath: /tmp
+      automountServiceAccountToken: false
+      volumes:
+      - name: tmp
+        emptyDir:
+          sizeLimit: 64Mi
+      terminationGracePeriodSeconds: 30
+      restartPolicy: Never

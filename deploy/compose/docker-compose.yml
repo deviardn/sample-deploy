@@ -1,0 +1,62 @@
+# DIBANGKITKAN dari deploy/deploy.yaml oleh bidics-deploykit - jangan ubah manual (ubah deploy.yaml lalu jalankan `deploykit render`).
+name: sample-deploy
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: sample
+      POSTGRES_DB: sample
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?isi POSTGRES_PASSWORD di .env}
+    volumes:
+    - dbdata:/var/lib/postgresql/data
+    healthcheck:
+      test:
+      - CMD-SHELL
+      - pg_isready -U sample -d sample
+      interval: 5s
+      timeout: 3s
+      retries: 10
+  web:
+    build:
+      context: ../../.
+      dockerfile: Dockerfile
+    image: sample-deploy:dev
+    restart: unless-stopped
+    environment:
+      TZ: Asia/Jakarta
+      DATABASE_URL: postgresql://sample:${POSTGRES_PASSWORD:?isi POSTGRES_PASSWORD di .env}@db:5432/sample
+      APP_ENV: ${APP_ENV:-local}
+      APP_VERSION: ${APP_VERSION:-dev}
+    depends_on:
+      db:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    ports:
+    - 127.0.0.1:8090:8000
+    healthcheck:
+      test:
+      - CMD
+      - python
+      - -c
+      - import urllib.request as u;u.urlopen('http://127.0.0.1:8000/ready',timeout=3)
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+    container_name: sample-deploy-web
+  migrate:
+    image: sample-deploy:dev
+    restart: 'no'
+    environment:
+      TZ: Asia/Jakarta
+      DATABASE_URL: postgresql://sample:${POSTGRES_PASSWORD:?isi POSTGRES_PASSWORD di .env}@db:5432/sample
+      APP_ENV: ${APP_ENV:-local}
+      APP_VERSION: ${APP_VERSION:-dev}
+    entrypoint:
+    - python
+    - -m
+    - app.migrate
+volumes:
+  dbdata: {}

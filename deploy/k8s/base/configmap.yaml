@@ -1,0 +1,13 @@
+# DIBANGKITKAN dari deploy/deploy.yaml oleh bidics-deploykit - jangan ubah manual (ubah deploy.yaml lalu jalankan `deploykit render`).
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: sample-deploy-config
+  namespace: sample-deploy
+  labels:
+    app.kubernetes.io/name: sample-deploy
+    app.kubernetes.io/part-of: sample-deploy
+    app.kubernetes.io/managed-by: bidics-deploykit
+data:
+  APP_ENV: local
+  APP_VERSION: dev

@@ -1,0 +1,22 @@
+# DIBANGKITKAN dari deploy/deploy.yaml oleh bidics-deploykit - jangan ubah manual (ubah deploy.yaml lalu jalankan `deploykit render`).
+# Distribusi: generic - Kubernetes upstream/kubeadm: sesuaikan ingressClassName bila perlu
+apiVersion: kustomize.config.k8s.io/v1alpha1
+kind: Component
+patches:
+- target:
+    kind: NetworkPolicy
+    name: sample-deploy-default
+  patch: |
+    - op: add
+      path: /spec/ingress/-
+      value:
+        from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: ingress-nginx
+- patch: |
+    apiVersion: networking.k8s.io/v1
+    kind: Ingress
+    metadata:
+      name: sample-deploy
+      namespace: sample-deploy

@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>sample-deploy</title>
+<style>
+ body{font:15px system-ui,sans-serif;max-width:720px;margin:2rem auto;padding:0 1rem;color:#1b1f24}
+ header{display:flex;justify-content:space-between;align-items:baseline;border-bottom:1px solid #d0d7de;margin-bottom:1rem}
+ .badge{font-size:12px;background:#eef2ff;border:1px solid #c7d2fe;border-radius:99px;padding:2px 10px}
+ form{display:grid;gap:.5rem;margin-bottom:1.5rem} input,textarea,button{font:inherit;padding:.5rem;border:1px solid #c0c7cf;border-radius:6px}
+ button{cursor:pointer;background:#1f6feb;color:#fff;border:0} button.sec{background:#eaeef2;color:#1b1f24}
+ li{display:flex;gap:.6rem;align-items:flex-start;padding:.6rem 0;border-bottom:1px solid #eaeef2;list-style:none}
+ li div{flex:1} .done b{text-decoration:line-through;color:#6e7781} small{color:#6e7781} ul{padding:0}
+</style></head><body>
+<header><h1>sample-deploy</h1><span class="badge" id="info">memuat…</span></header>
+<form id="f"><input id="title" placeholder="Judul" required maxlength="200"><textarea id="note" placeholder="Catatan (opsional)" rows="2"></textarea><button>Tambah</button></form>
+<ul id="list"></ul>
+<script>
+const $=s=>document.querySelector(s);
+const api=(p,o)=>fetch(p,o&&{...o,headers:{'Content-Type':'application/json'},body:o.body&&JSON.stringify(o.body)}).then(r=>r.status==204?null:r.json());
+async function load(){
+  const i=await api('/api/info'); $('#info').textContent=`${i.environment} · v${i.version}`;
+  const items=await api('/api/items'); const ul=$('#list'); ul.innerHTML='';
+  for(const it of items){const li=document.createElement('li'); if(it.done)li.className='done';
+    const c=document.createElement('input'); c.type='checkbox'; c.checked=it.done; c.onchange=()=>api('/api/items/'+it.id,{method:'PATCH',body:{done:c.checked}}).then(load);
+    const d=document.createElement('div'); const b=document.createElement('b'); b.textContent=it.title; const n=document.createElement('div'); n.textContent=it.note;
+    const t=document.createElement('small'); t.textContent=new Date(it.created_at).toLocaleString('id-ID'); d.append(b,n,t);
+    const x=document.createElement('button'); x.className='sec'; x.textContent='Hapus'; x.onclick=()=>api('/api/items/'+it.id,{method:'DELETE'}).then(load);
+    li.append(c,d,x); ul.append(li);}
+}
+$('#f').onsubmit=async e=>{e.preventDefault(); await api('/api/items',{method:'POST',body:{title:$('#title').value,note:$('#note').value}}); e.target.reset(); load();};
+load();
+</script></body></html>

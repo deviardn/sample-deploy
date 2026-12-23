@@ -1,0 +1,113 @@
+# DIBANGKITKAN dari deploy/deploy.yaml oleh bidics-deploykit - jangan ubah manual (ubah deploy.yaml lalu jalankan `deploykit render`).
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: sample-deploy-db
+  namespace: sample-deploy
+  labels:
+    app.kubernetes.io/name: sample-deploy-db
+    app.kubernetes.io/part-of: sample-deploy
+    app.kubernetes.io/managed-by: bidics-deploykit
+    app.kubernetes.io/component: db
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: sample-deploy-db
+      app.kubernetes.io/part-of: sample-deploy
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: sample-deploy-db
+        app.kubernetes.io/part-of: sample-deploy
+        app.kubernetes.io/managed-by: bidics-deploykit
+        app.kubernetes.io/component: db
+    spec:
+      securityContext:
+        seccompProfile:
+          type: RuntimeDefault
+        runAsNonRoot: true
+        runAsUser: 70
+        fsGroup: 70
+      containers:
+      - name: db
+        image: postgres:16-alpine
+        imagePullPolicy: IfNotPresent
+        ports:
+        - name: pg
+          containerPort: 5432
+          protocol: TCP
+        env:
+        - name: POSTGRES_USER
+          value: sample
+        - name: POSTGRES_DB
+          value: sample
+        - name: POSTGRES_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: sample-deploy-secrets
+              key: POSTGRES_PASSWORD
+        - name: PGDATA
+          value: /var/lib/postgresql/data/pgdata
+        startupProbe:
+          exec:
+            command:
+            - sh
+            - -c
+            - pg_isready -U sample -d sample
+          periodSeconds: 5
+          timeoutSeconds: 3
+          failureThreshold: 12
+        readinessProbe:
+          exec:
+            command:
+            - sh
+            - -c
+            - pg_isready -U sample -d sample
+          periodSeconds: 5
+          timeoutSeconds: 3
+          failureThreshold: 3
+        livenessProbe:
+          exec:
+            command:
+            - sh
+            - -c
+            - pg_isready -U sample -d sample
+          periodSeconds: 10
+          timeoutSeconds: 3
+          failureThreshold: 3
+        resources:
+          requests:
+            cpu: 50m
+            memory: 128Mi
+          limits:
+            cpu: 500m
+            memory: 512Mi
+        securityContext:
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop:
+            - ALL
+          runAsNonRoot: true
+        volumeMounts:
+        - name: dbdata
+          mountPath: /var/lib/postgresql/data
+      automountServiceAccountToken: false
+      terminationGracePeriodSeconds: 30
+  serviceName: sample-deploy-db
+  updateStrategy:
+    type: RollingUpdate
+  volumeClaimTemplates:
+  - metadata:
+      name: dbdata
+      labels:
+        app.kubernetes.io/name: sample-deploy-db
+        app.kubernetes.io/part-of: sample-deploy
+        app.kubernetes.io/managed-by: bidics-deploykit
+        app.kubernetes.io/component: db
+    spec:
+      accessModes:
+      - ReadWriteOnce
+      resources:
+        requests:
+          storage: 5Gi

@@ -1,0 +1,15 @@
+# DIBANGKITKAN dari deploy/deploy.yaml oleh bidics-deploykit - jangan ubah manual (ubah deploy.yaml lalu jalankan `deploykit render`).
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+- namespace.yaml
+- configmap.yaml
+- db.yaml
+- db-service.yaml
+- db-pdb.yaml
+- web.yaml
+- web-service.yaml
+- web-pdb.yaml
+- migrate-job.yaml
+- ingress.yaml
+- networkpolicy.yaml

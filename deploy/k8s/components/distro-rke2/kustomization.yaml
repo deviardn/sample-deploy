@@ -1,0 +1,26 @@
+# DIBANGKITKAN dari deploy/deploy.yaml oleh bidics-deploykit - jangan ubah manual (ubah deploy.yaml lalu jalankan `deploykit render`).
+# Distribusi: rke2 - ingress-nginx bawaan RKE2
+apiVersion: kustomize.config.k8s.io/v1alpha1
+kind: Component
+patches:
+- target:
+    kind: NetworkPolicy
+    name: sample-deploy-default
+  patch: |
+    - op: add
+      path: /spec/ingress/-
+      value:
+        from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+- patch: |
+    apiVersion: networking.k8s.io/v1
+    kind: Ingress
+    metadata:
+      name: sample-deploy
+      annotations:
+        nginx.ingress.kubernetes.io/proxy-body-size: '0'
+      namespace: sample-deploy
+    spec:
+      ingressClassName: nginx

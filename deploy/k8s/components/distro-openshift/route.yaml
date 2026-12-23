@@ -1,0 +1,23 @@
+# DIBANGKITKAN dari deploy/deploy.yaml oleh bidics-deploykit - jangan ubah manual (ubah deploy.yaml lalu jalankan `deploykit render`).
+apiVersion: route.openshift.io/v1
+kind: Route
+metadata:
+  name: sample-deploy-web
+  namespace: sample-deploy
+  labels:
+    app.kubernetes.io/name: sample-deploy-web
+    app.kubernetes.io/part-of: sample-deploy
+    app.kubernetes.io/managed-by: bidics-deploykit
+    app.kubernetes.io/component: web
+spec:
+  host: sample.bidics.local
+  to:
+    kind: Service
+    name: sample-deploy-web
+    weight: 100
+  port:
+    targetPort: http
+  wildcardPolicy: None
+  tls:
+    termination: edge
+    insecureEdgeTerminationPolicy: Redirect

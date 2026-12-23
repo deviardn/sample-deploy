@@ -1,0 +1,54 @@
+# DIBANGKITKAN dari deploy/deploy.yaml oleh bidics-deploykit - jangan ubah manual (ubah deploy.yaml lalu jalankan `deploykit render`).
+# Distribusi: openshift - Route OpenShift, SCC restricted-v2 (UID/fsGroup dialokasikan klaster)
+apiVersion: kustomize.config.k8s.io/v1alpha1
+kind: Component
+resources:
+- route.yaml
+patches:
+- target:
+    kind: NetworkPolicy
+    name: sample-deploy-default
+  patch: |
+    - op: add
+      path: /spec/ingress/-
+      value:
+        from:
+        - namespaceSelector:
+            matchLabels:
+              network.openshift.io/policy-group: ingress
+- patch: |
+    $patch: delete
+    apiVersion: networking.k8s.io/v1
+    kind: Ingress
+    metadata:
+      name: sample-deploy
+      namespace: sample-deploy
+- target:
+    kind: StatefulSet
+    name: sample-deploy-db
+  patch: |
+    - op: remove
+      path: /spec/template/spec/securityContext/runAsUser
+    - op: remove
+      path: /spec/template/spec/securityContext/fsGroup
+- patch: |
+    $patch: delete
+    apiVersion: apps/v1
+    kind: StatefulSet
+    metadata:
+      name: sample-deploy-db
+      namespace: sample-deploy
+- patch: |
+    $patch: delete
+    apiVersion: v1
+    kind: Service
+    metadata:
+      name: sample-deploy-db
+      namespace: sample-deploy
+- patch: |
+    $patch: delete
+    apiVersion: policy/v1
+    kind: PodDisruptionBudget
+    metadata:
+      name: sample-deploy-db
+      namespace: sample-deploy

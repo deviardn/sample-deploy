@@ -1,0 +1,26 @@
+# DIBANGKITKAN dari deploy/deploy.yaml oleh bidics-deploykit - jangan ubah manual (ubah deploy.yaml lalu jalankan `deploykit render`).
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: sample-deploy
+  namespace: sample-deploy
+  labels:
+    app.kubernetes.io/name: sample-deploy
+    app.kubernetes.io/part-of: sample-deploy
+    app.kubernetes.io/managed-by: bidics-deploykit
+spec:
+  rules:
+  - host: sample.bidics.local
+    http:
+      paths:
+      - path: /
+        pathType: Prefix
+        backend:
+          service:
+            name: sample-deploy-web
+            port:
+              number: 8000
+  tls:
+  - hosts:
+    - sample.bidics.local
+    secretName: sample-deploy-tls

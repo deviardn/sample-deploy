@@ -1,0 +1,19 @@
+# DIBANGKITKAN dari deploy/deploy.yaml oleh bidics-deploykit - jangan ubah manual (ubah deploy.yaml lalu jalankan `deploykit render`).
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: sample-deploy-default
+  namespace: sample-deploy
+  labels:
+    app.kubernetes.io/name: sample-deploy
+    app.kubernetes.io/part-of: sample-deploy
+    app.kubernetes.io/managed-by: bidics-deploykit
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/part-of: sample-deploy
+  policyTypes:
+  - Ingress
+  ingress:
+  - from:
+    - podSelector: {}
