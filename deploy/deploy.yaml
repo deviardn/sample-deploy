@@ -93,3 +93,23 @@ migration:
 
 manual:
   note: "Buka http://127.0.0.1:8090 setelah install. Data tersimpan di volume dbdata."
+
+# Skenario Docker Swarm (OPSIONAL; hanya dibangkitkan bila blok ini ada). Cara Compose/k8s/manual tidak berubah.
+swarm:
+  stack_name: sample-deploy
+  images:
+    app: "${BIDICS_IMAGE:?isi BIDICS_IMAGE (image di registry yang terjangkau semua node)}"
+  network: {name: sample-deploy-net, attachable: false}
+  port_mode: ingress
+  update_config: {parallelism: 1, delay: 10s, failure_action: rollback, monitor: 30s}
+  migration: {mode: replicated-job}      # Docker >= 25; untuk versi lebih lama: oneshot
+  components:
+    db:
+      placement: {constraints: ["node.platform.os == linux"]}   # ditambah otomatis: node.labels.sample-deploy-db == true
+    web:
+      replicas: 1
+      publish: {http: "${HTTP_PORT:-8090}"}
+  environments:
+    dev: {replicas: {web: 1}}
+    stg: {replicas: {web: 1}}
+    prod: {replicas: {web: 2}}

@@ -1,0 +1,145 @@
+# DIBANGKITKAN dari deploy/deploy.yaml oleh bidics-deploykit - jangan ubah manual (ubah deploy.yaml lalu jalankan `deploykit render`).
+# sample-deploy (aplikasi latihan deploy): stack Docker Swarm (`docker stack deploy`). Nama stack diberikan saat deploy, bukan di berkas ini.
+# Variabel ${VAR} diisi dari environment saat `docker stack deploy` (lihat .env.example). Swarm TIDAK membaca .env sendiri:
+# muat dulu (`set -a; . ./.env; set +a`) atau pakai deploy.sh / deploy.ps1.
+#
+# Hal yang berbeda dari Compose biasa:
+#  - tanpa build (image harus sudah ada di registry yang dapat dijangkau SEMUA node), tanpa container_name, tanpa restart;
+#  - depends_on DIABAIKAN Swarm. Urutan yang diharapkan: db -> migrate -> web.
+#    Kesiapan dijaga oleh healthcheck + restart_policy + rolling update (update_config/rollback_config);
+#  - volume bernama bersifat LOKAL-NODE: komponen bervolume ditambatkan ke node berlabel (placement.constraints);
+#    untuk data bersama antarnode pakai volume driver jaringan (swarm.volumes di deploy.yaml).
+
+services:
+  # Stateful: volume lokal-node. Tandai node: `docker node update --label-add sample-deploy-db=true <node>` (constraint: node.labels.sample-deploy-db == true).
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: sample
+      POSTGRES_DB: sample
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?isi POSTGRES_PASSWORD di .env}
+    volumes:
+    - dbdata:/var/lib/postgresql/data
+    healthcheck:
+      test:
+      - CMD-SHELL
+      - pg_isready -U sample -d sample
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    networks:
+    - internal
+    deploy:
+      mode: replicated
+      replicas: 1
+      update_config:
+        parallelism: 1
+        delay: 10s
+        failure_action: rollback
+        monitor: 30s
+        max_failure_ratio: 0
+        order: stop-first
+      rollback_config:
+        parallelism: 1
+        delay: 5s
+        failure_action: pause
+        monitor: 20s
+        order: stop-first
+      restart_policy:
+        condition: any
+        delay: 5s
+        window: 120s
+      placement:
+        constraints:
+        - node.labels.sample-deploy-db == true
+        - node.platform.os == linux
+  web:
+    image: ${BIDICS_IMAGE:?isi BIDICS_IMAGE (image di registry yang terjangkau semua node)}
+    environment:
+      TZ: Asia/Jakarta
+      DATABASE_URL: postgresql://sample:${POSTGRES_PASSWORD:?isi POSTGRES_PASSWORD di .env}@db:5432/sample
+      APP_ENV: ${APP_ENV:-local}
+      APP_VERSION: ${APP_VERSION:-dev}
+    healthcheck:
+      test:
+      - CMD
+      - python
+      - -c
+      - import urllib.request as u;u.urlopen('http://127.0.0.1:8000/ready',timeout=3)
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+    ports:
+    - target: 8000
+      published: ${HTTP_PORT:-8090}
+      protocol: tcp
+      mode: ingress
+    networks:
+    - internal
+    deploy:
+      mode: replicated
+      replicas: ${WEB_REPLICAS:-1}
+      update_config:
+        parallelism: 1
+        delay: 10s
+        failure_action: rollback
+        monitor: 30s
+        max_failure_ratio: 0
+        order: start-first
+      rollback_config:
+        parallelism: 1
+        delay: 5s
+        failure_action: pause
+        monitor: 20s
+        order: stop-first
+      restart_policy:
+        condition: any
+        delay: 5s
+        window: 120s
+      resources:
+        limits:
+          cpus: '0.25'
+          memory: 256M
+        reservations:
+          cpus: '0.025'
+          memory: 64M
+  # Job migrasi (replicated-job, Docker >= 25): selesai sekali lalu berhenti; dijalankan ulang bila definisinya berubah (mis. tag image baru).
+  # Swarm tidak menunggu migrasi sebelum web start: web harus tahan skema lama/baru atau healthcheck-nya menahan trafik (rollback otomatis bila gagal).
+  migrate:
+    image: ${BIDICS_IMAGE:?isi BIDICS_IMAGE (image di registry yang terjangkau semua node)}
+    environment:
+      TZ: Asia/Jakarta
+      DATABASE_URL: postgresql://sample:${POSTGRES_PASSWORD:?isi POSTGRES_PASSWORD di .env}@db:5432/sample
+      APP_ENV: ${APP_ENV:-local}
+      APP_VERSION: ${APP_VERSION:-dev}
+    entrypoint:
+    - python
+    - -m
+    - app.migrate
+    networks:
+    - internal
+    deploy:
+      mode: replicated-job
+      replicas: 1
+      restart_policy:
+        condition: on-failure
+        delay: 10s
+        max_attempts: 5
+      resources:
+        limits:
+          cpus: '0.25'
+          memory: 256M
+        reservations:
+          cpus: '0.025'
+          memory: 64M
+
+networks:
+  internal:
+    driver: overlay
+    name: sample-deploy-net
+
+# Volume bernama = lokal-node (data hanya ada di node tempat task berjalan). Ganti dengan driver jaringan
+# (NFS/Ceph/dll.) lewat swarm.volumes di deploy.yaml bila komponen boleh berpindah node.
+volumes:
+  dbdata: {}
