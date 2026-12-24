@@ -6,3 +6,4 @@ resources:
 components:
 - ../../components/distro-rke2
 - ../../components/env-dev
+namespace: sample-deploy-dev

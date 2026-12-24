@@ -26,14 +26,17 @@ environments:
     targets: [compose]
     settings: {APP_ENV: local}
   dev:
+    namespace: sample-deploy-dev      # k8s: satu klaster untuk banyak environment
     host: sample.dev.bidics.local
     tags: {app: dev}
     settings: {APP_ENV: dev}
   stg:
+    namespace: sample-deploy-stg      # k8s: satu klaster untuk banyak environment
     host: sample.stg.bidics.local
     tags: {app: REPLACE-WITH-RELEASE-TAG}
     settings: {APP_ENV: stg}
   prod:
+    namespace: sample-deploy-prod      # k8s: satu klaster untuk banyak environment
     host: sample.bidics.local
     tags: {app: REPLACE-WITH-RELEASE-TAG}
     replicas: {web: 2}

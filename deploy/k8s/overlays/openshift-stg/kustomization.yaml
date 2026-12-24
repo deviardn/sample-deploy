@@ -6,3 +6,4 @@ resources:
 components:
 - ../../components/distro-openshift
 - ../../components/env-stg
+namespace: sample-deploy-stg

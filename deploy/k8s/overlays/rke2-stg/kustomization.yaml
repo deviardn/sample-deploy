@@ -6,3 +6,4 @@ resources:
 components:
 - ../../components/distro-rke2
 - ../../components/env-stg
+namespace: sample-deploy-stg

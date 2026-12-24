@@ -6,3 +6,4 @@ resources:
 components:
 - ../../components/distro-openshift
 - ../../components/env-prod
+namespace: sample-deploy-prod

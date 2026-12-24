@@ -6,3 +6,4 @@ resources:
 components:
 - ../../components/distro-k3s
 - ../../components/env-dev
+namespace: sample-deploy-dev
