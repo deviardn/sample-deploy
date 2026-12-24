@@ -15,7 +15,7 @@ app:
 images:
   app:
     repository: sample-deploy/app
-    compose_image: sample-deploy:dev
+    compose_image: "${BIDICS_IMAGE:-sample-deploy:dev}"   # Devops menulis BIDICS_IMAGE (tag SHA) di .env server tujuan
     tag: dev
     build:
       context: .
@@ -44,6 +44,8 @@ dependencies:
 
 settings:
   APP_ENV:     {default: local, description: "nama lingkungan, ditampilkan di UI"}
+  HTTP_BIND:   {default: 127.0.0.1, targets: [compose], description: "alamat bind port web di host (0.0.0.0 agar terjangkau dari luar; batasi lewat firewall/Security Group)"}
+  HTTP_PORT:   {default: "8090", targets: [compose], description: "port web di host (beda tiap environment bila satu server dipakai bersama)"}
   APP_VERSION: {default: dev, description: "versi/tag rilis yang ditampilkan di UI (diisi pipeline dengan tag image)"}
 
 secrets:
@@ -75,10 +77,9 @@ components:
     image: app
     depends_on: {db: healthy, migrate: completed}
     env: *app-env
-    ports: [{name: http, port: 8000, publish: "127.0.0.1:8090"}]
+    ports: [{name: http, port: 8000, publish: "${HTTP_BIND:-127.0.0.1}:${HTTP_PORT:-8090}"}]
     healthcheck: {http: {path: /ready, port: http}, client: python, interval: 10s, timeout: 5s, retries: 5, start_period: 15s}
     volumes: [{name: tmp, mount: /tmp, type: temp, size: 64Mi}]
-    compose: {container_name: sample-deploy-web}
     resources: {requests: {cpu: 25m, memory: 64Mi}, limits: {cpu: 250m, memory: 256Mi}}
 
 ingress:

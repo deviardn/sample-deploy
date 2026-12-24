@@ -21,7 +21,7 @@ services:
     build:
       context: ../../.
       dockerfile: Dockerfile
-    image: sample-deploy:dev
+    image: ${BIDICS_IMAGE:-sample-deploy:dev}
     restart: unless-stopped
     environment:
       TZ: Asia/Jakarta
@@ -34,7 +34,7 @@ services:
       migrate:
         condition: service_completed_successfully
     ports:
-    - 127.0.0.1:8090:8000
+    - ${HTTP_BIND:-127.0.0.1}:${HTTP_PORT:-8090}:8000
     healthcheck:
       test:
       - CMD
@@ -45,9 +45,8 @@ services:
       timeout: 5s
       retries: 5
       start_period: 15s
-    container_name: sample-deploy-web
   migrate:
-    image: sample-deploy:dev
+    image: ${BIDICS_IMAGE:-sample-deploy:dev}
     restart: 'no'
     environment:
       TZ: Asia/Jakarta
