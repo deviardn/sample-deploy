@@ -1,5 +1,5 @@
 # DIBANGKITKAN dari deploy/deploy.yaml oleh bidics-deploykit - jangan ubah manual (ubah deploy.yaml lalu jalankan `deploykit render`).
-name: sample-deploy
+name: ${COMPOSE_PROJECT_NAME:-sample-deploy}
 services:
   db:
     image: postgres:16-alpine
