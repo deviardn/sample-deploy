@@ -102,7 +102,8 @@ swarm:
   stack_name: sample-deploy
   images:
     app: "${BIDICS_IMAGE:?isi BIDICS_IMAGE (image di registry yang terjangkau semua node)}"
-  network: {name: sample-deploy-net, attachable: false}
+  # Tanpa name: jaringan dinamai per stack (<stack>_internal) sehingga dev/stg/prod bisa hidup berdampingan di satu klaster.
+  network: {attachable: false}
   port_mode: ingress
   update_config: {parallelism: 1, delay: 10s, failure_action: rollback, monitor: 30s}
   migration: {mode: replicated-job}      # Docker >= 25; untuk versi lebih lama: oneshot

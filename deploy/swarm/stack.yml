@@ -137,7 +137,6 @@ services:
 networks:
   internal:
     driver: overlay
-    name: sample-deploy-net
 
 # Volume bernama = lokal-node (data hanya ada di node tempat task berjalan). Ganti dengan driver jaringan
 # (NFS/Ceph/dll.) lewat swarm.volumes di deploy.yaml bila komponen boleh berpindah node.
