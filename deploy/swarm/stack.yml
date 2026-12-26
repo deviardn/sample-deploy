@@ -29,6 +29,7 @@ services:
       retries: 10
     networks:
     - internal
+    stop_grace_period: 10s
     deploy:
       mode: replicated
       replicas: 1
@@ -77,6 +78,7 @@ services:
       mode: ingress
     networks:
     - internal
+    stop_grace_period: 10s
     deploy:
       mode: replicated
       replicas: ${WEB_REPLICAS:-1}
@@ -133,6 +135,7 @@ services:
         reservations:
           cpus: '0.025'
           memory: 64M
+    stop_grace_period: 10s
 
 networks:
   internal:
