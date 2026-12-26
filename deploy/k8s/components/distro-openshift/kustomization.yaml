@@ -52,3 +52,33 @@ patches:
     metadata:
       name: sample-deploy-db
       namespace: sample-deploy
+- target:
+    kind: Deployment
+    name: sample-deploy-web
+  patch: |
+    - op: remove
+      path: /spec/template/spec/initContainers/0/securityContext/runAsUser
+- patch: |
+    apiVersion: apps/v1
+    kind: Deployment
+    metadata:
+      name: sample-deploy-web
+      namespace: sample-deploy
+    spec:
+      template:
+        spec:
+          initContainers:
+          - name: wait-db
+            $patch: delete
+- patch: |
+    apiVersion: batch/v1
+    kind: Job
+    metadata:
+      name: sample-deploy-migrate
+      namespace: sample-deploy
+    spec:
+      template:
+        spec:
+          initContainers:
+          - name: wait-db
+            $patch: delete

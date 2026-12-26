@@ -80,4 +80,27 @@ spec:
         emptyDir:
           sizeLimit: 64Mi
       terminationGracePeriodSeconds: 30
+      initContainers:
+      - name: wait-db
+        image: busybox:1.36
+        imagePullPolicy: IfNotPresent
+        command:
+        - sh
+        - -c
+        - until nc -z -w 2 sample-deploy-db 5432; do echo "menunggu sample-deploy-db:5432"; sleep 2; done
+        resources:
+          requests:
+            cpu: 10m
+            memory: 16Mi
+          limits:
+            cpu: 100m
+            memory: 32Mi
+        securityContext:
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop:
+            - ALL
+          readOnlyRootFilesystem: true
+          runAsNonRoot: true
+          runAsUser: 65534
       restartPolicy: Never
